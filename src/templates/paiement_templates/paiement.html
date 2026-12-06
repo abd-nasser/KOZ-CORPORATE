@@ -264,9 +264,12 @@
                                maxlength="6"
                                disabled>
                         <p class="text-xs text-gray-400 mt-1">Code à 6 chiffres reçu par SMS</p>
-                        <button type="button" id="otp-resend" class="hidden text-sm text-blue-600 hover:text-blue-800 mt-2">
+                        <button type="button" id="otp-resend" disabled aria-disabled="true" tabindex="-1" class="hidden pointer-events-none text-sm text-gray-400 cursor-not-allowed mt-2">
                             Renvoyer le code OTP
                         </button>
+                        <p id="otp-resend-unavailable" class="hidden text-xs text-gray-400 mt-1">
+                            Fonctionnalité non disponible pour le moment.
+                        </p>
                     </div>
 
                     <!-- Résultat du paiement -->
@@ -320,33 +323,9 @@
         const otpField = document.getElementById('otp-field');
         const otpInput = document.getElementById('otp');
         const otpResend = document.getElementById('otp-resend');
+        const otpResendUnavailable = document.getElementById('otp-resend-unavailable');
         const paymentResult = document.getElementById('payment-result');
         let otpRequested = false;
-
-        async function resendOtp() {
-            otpResend.disabled = true;
-            try {
-                const response = await fetch(paymentForm.dataset.otpUrl, {
-                    method: 'POST',
-                    body: new FormData(paymentForm),
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                });
-                const result = await response.json();
-                paymentResult.textContent = response.ok && result.success
-                    ? result.message
-                    : result.error || 'Impossible de renvoyer le code OTP.';
-                if (response.ok && result.success) {
-                    otpInput.value = '';
-                    otpInput.focus();
-                }
-            } catch (error) {
-                paymentResult.textContent = 'Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.';
-            } finally {
-                otpResend.disabled = false;
-            }
-        }
-
-        otpResend.addEventListener('click', resendOtp);
 
         paymentForm.addEventListener('submit', async function(event) {
             event.preventDefault();
@@ -375,6 +354,7 @@
                         otpInput.required = false;
                         otpInput.value = '';
                         otpResend.classList.add('hidden');
+                        otpResendUnavailable.classList.add('hidden');
                         buttonText.innerHTML = '<i class="fas fa-comment-dots mr-1"></i> Envoyer le code OTP';
                     }
                     return;
@@ -385,6 +365,7 @@
                     otpRequested = true;
                     otpField.classList.remove('hidden');
                     otpResend.classList.remove('hidden');
+                    otpResendUnavailable.classList.remove('hidden');
                     otpInput.disabled = false;
                     otpInput.required = true;
                     buttonText.innerHTML = '<i class="fas fa-check-circle mr-1"></i> Confirmer le paiement';

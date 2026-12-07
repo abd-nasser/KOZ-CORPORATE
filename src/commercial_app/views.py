@@ -1870,45 +1870,37 @@ class MaintenanceCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView)
     
 
     def form_valid(self, form):
-        # ⏱️ Simule un traitement (à supprimer en prod)
-        # ✅ Sauvegarde du formulaire
-        maintenance = form.save()
-        
-        # ==========================================
-        # 📧 ENVOI DE L'EMAIL AU CLIENT
-        # ==========================================
-        client = maintenance.client  # Assure-toi que Maintenance a un FK vers Client
-        
-        if client and client.email:
-            try:
-                # Contexte pour le template
+        with transaction.atomic():
+            maintenance = form.save()
+            client = maintenance.client
+
+            if client.email:
                 context_email = {
                     'client': client,
-                    'vehicule': maintenance.vehicul if hasattr(maintenance, 'vehicul') else "Véhicule",
-                    'date_prevue': maintenance.date_prevue if hasattr(maintenance, 'date_prevue') else None,
-                    'type_maintenance': maintenance.type_maintenance if hasattr(maintenance, 'type_maintenance') else "Révision",
-                    'notes_technicien': maintenance.notes_technicien if hasattr(maintenance, 'notes_technicien') else "",
+                    'vehicule': maintenance.vehicul or f"{maintenance.marque} {maintenance.modele}".strip(),
+                    'date_prevue': maintenance.date_prevue,
+                    'type_maintenance': maintenance.get_type_maintenance_display(),
+                    'notes_technicien': maintenance.notes_technicien,
                     'commercial': self.request.user,
                     'lien_suivi': self.request.build_absolute_uri(maintenance.get_absolute_url()),
                 }
-                
-                # Rendu du template HTML
-                html_message = render_to_string('emails/maintenance/maintenance_creation_client.html',context_email)
-                plain_message = strip_tags(html_message)
-                
-                # Envoi de l'email
-                send_mail(
-                    subject=f"🛠️ Confirmation de maintenance - {context_email['vehicule']}",
-                    message=plain_message,
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[client.email],
-                    html_message=html_message,
-                    fail_silently=False,
+                html_message = render_to_string(
+                    'emails/maintenance/maintenance_creation_client.html',
+                    context_email,
                 )
-                
-            except Exception as e:
-                # On log l'erreur mais on continue (pas bloquant pour la réponse HTMX)
-                logger.error(f"Erreur envoi email maintenance client: {e}")
+                plain_message = strip_tags(html_message)
+                subject = f"🛠️ Confirmation de maintenance - {context_email['vehicule']}"
+                recipient_list = [client.email]
+
+                transaction.on_commit(
+                    lambda: send_email_task.delay(
+                        subject=subject,
+                        plain_message=plain_message,
+                        from_email=settings.DEFAULT_FROM_EMAIL,
+                        recipient_list=recipient_list,
+                        html_message=html_message,
+                    )
+                )
         
         # ==========================================
         # ✅ RÉPONSE HTMX
@@ -1923,7 +1915,7 @@ class MaintenanceCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView)
         return response
     
     def form_invalid(self, form):
-        return render(self.request, 'partials/_maintenance_form_errors.html', {"maintenance_form": form})
+        return render(self.request, 'partials/maintenance/_maintenance_form_errors.html', {"maintenance_form": form})
         
 class MaintenanceDetailView(LoginRequiredMixin, DetailView):
     model = Maintenance
@@ -1960,50 +1952,42 @@ class MaintenanceUpdateView(LoginRequiredMixin, UserPassesTestMixin,UpdateView):
         return self.request.user.role in ['commercial', 'directeur']
     
     def form_valid(self, form):
+        with transaction.atomic():
+            maintenance = form.save(commit=False)
 
-        maintenance = form.save(commit=False)
-    
-        # Passe à 'planifiee' uniquement si l'état initial était 'en_attente'
-        if maintenance.statut == 'en_attente':
-            maintenance.statut = 'planifiee'
-            
-        maintenance.save()
-        form.save_m2m()  # Si t              
-                # ==========================================
-                # 📧 ENVOI DE L'EMAIL AU CLIENT
-                # ==========================================
-        client = maintenance.client  # Assure-toi que Maintenance a un FK vers Client
-                
-        if client and client.email:
-            try:
-                        # Contexte pour le template
+            if maintenance.statut == 'en_attente':
+                maintenance.statut = 'planifiee'
+
+            maintenance.save()
+            form.save_m2m()
+            client = maintenance.client
+
+            if client.email:
                 context_email = {
-                            'client': client,
-                            'vehicule': maintenance.vehicul if maintenance.vehicul else f"{maintenance.marque}-{maintenance.modele}",
-                            'date_prevue': maintenance.date_prevue if maintenance else None,
-                            'type_maintenance': maintenance.get_type_maintenance_display if maintenance.type_maintenance else "Révision",
-                            'notes_technicien': maintenance.notes_technicien if maintenance.notes_technicien else "",
-                            'commercial': self.request.user,
-                            'lien_suivi': self.request.build_absolute_uri(maintenance.get_absolute_url()),
-                        }
-                        
-                        # Rendu du template HTML
-                html_message = render_to_string('emails/maintenance/maintenance_update_client.html',context_email)
+                    'client': client,
+                    'vehicule': maintenance.vehicul or f"{maintenance.marque} {maintenance.modele}".strip(),
+                    'date_prevue': maintenance.date_prevue,
+                    'type_maintenance': maintenance.get_type_maintenance_display(),
+                    'notes_technicien': maintenance.notes_technicien,
+                    'commercial': self.request.user,
+                    'lien_suivi': self.request.build_absolute_uri(maintenance.get_absolute_url()),
+                }
+                html_message = render_to_string(
+                    'emails/maintenance/maintenance_update_client.html',
+                    context_email,
+                )
                 plain_message = strip_tags(html_message)
-                        
-                        # Envoi de l'email
-                send_mail(
-                            subject=f"🛠️ Mis à jour de votre  maintenance - {context_email['vehicule']}",
-                            message=plain_message,
-                            from_email=settings.DEFAULT_FROM_EMAIL,
-                            recipient_list=[client.email],
-                            html_message=html_message,
-                            fail_silently=False,
-                        )
-                        
-            except Exception as e:          
-                # On log l'erreur mais on continue (pas bloquant pour la réponse HTMX)
-                logger.error(f"Erreur envoi email maintenance client: {e}")
+                recipient_list = [client.email]
+
+                transaction.on_commit(
+                    lambda: send_email_task.delay(
+                        subject=f"🛠️ Mise à jour de votre maintenance - {context_email['vehicule']}",
+                        plain_message=plain_message,
+                        from_email=settings.DEFAULT_FROM_EMAIL,
+                        recipient_list=recipient_list,
+                        html_message=html_message,
+                    )
+                )
         
         response = render(self.request, "partials/maintenance/_maintenance_result.html",{'success': True,
                                                                                       'title': '✅ Modifiée',
@@ -2014,7 +1998,7 @@ class MaintenanceUpdateView(LoginRequiredMixin, UserPassesTestMixin,UpdateView):
         return response
     
     def form_invalid(self, form):
-        return render(self.request, 'partials/_maintenance_form_errors.html',{"update_maintenance_form":form})
+        return render(self.request, 'partials/maintenance/_maintenance_form_errors.html',{"update_maintenance_form":form})
       
 class MaintenanceDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Maintenance

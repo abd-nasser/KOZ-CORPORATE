@@ -20,7 +20,7 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False if os.getenv('DEBUG', 'False').lower() == 'false' else True
-
+#DEBUG = True
 ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(',')
 
 # Permet à Django de générer des liens HTTPS lorsque Nginx transmet le protocole original de la requête.

@@ -277,6 +277,7 @@ if AWS_S3_ENABLED:
             "OPTIONS": {
                 "bucket_name": AWS_PUBLIC_MEDIA_BUCKET_NAME,
                 "region_name": AWS_STORAGE_REGION,
+                "custom_domain": _public_s3_domain,
                 "location": "media",
                 "default_acl": None,
                 "querystring_auth": False,
@@ -288,6 +289,7 @@ if AWS_S3_ENABLED:
             "OPTIONS": {
                 "bucket_name": AWS_PUBLIC_MEDIA_BUCKET_NAME,
                 "region_name": AWS_STORAGE_REGION,
+                "custom_domain": _public_s3_domain,
                 "location": "static",
                 "default_acl": None,
                 "querystring_auth": False,

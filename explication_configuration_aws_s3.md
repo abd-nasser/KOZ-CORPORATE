@@ -46,6 +46,8 @@ Les URLs publiques deviennent donc de la forme `https://<bucket>.s3.<région>.am
 
 Dans ces réglages, `querystring_auth=False` signifie que les URLs publiques ne sont pas signées. `default_acl=None` évite de demander une ACL par objet : les règles d'accès doivent être définies correctement sur le bucket. `file_overwrite=False` demande au stockage de ne pas écraser un fichier existant en cas de nom identique.
 
+L'option `custom_domain` fixe explicitement le domaine régional S3 pour les URLs produites par le backend, par exemple `kozeo-static-s3.s3.eu-north-1.amazonaws.com`. C'est utile car `{% static %}` appelle l'URL du backend de stockage; régler `STATIC_URL` seul ne garantit pas que le backend S3 utilisera cette même adresse.
+
 ### `src/koz_flow/storage_backends.py` — nouveau fichier
 
 Ce fichier définit `PrivateMediaStorage`, le stockage des fichiers confidentiels :
@@ -53,6 +55,7 @@ Ce fichier définit `PrivateMediaStorage`, le stockage des fichiers confidentiel
 - Si `AWS_S3_ENABLED` est vrai, il utilise le bucket privé et la région configurée.
 - Sinon, il enregistre les fichiers sous `MEDIA_ROOT` sur le disque local.
 - Il demande des URLs signées (`querystring_auth=True`) qui expirent au bout de 300 secondes, soit cinq minutes.
+- Il utilise explicitement l'endpoint régional et l'adressage virtuel S3 pour que l'URL signée cible le domaine régional du bucket, autorisé par la CSP Nginx.
 - Il délègue à Django/S3 les opérations usuelles : ouvrir, enregistrer, supprimer, vérifier l'existence, obtenir la taille et créer l'URL.
 - `@deconstructible` permet à Django de décrire cette classe dans les migrations.
 

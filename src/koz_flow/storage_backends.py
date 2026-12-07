@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage, Storage
 from django.utils.deconstruct import deconstructible
+from botocore.config import Config
 
 
 @deconstructible
@@ -14,6 +15,10 @@ class PrivateMediaStorage(Storage):
             self._backend = S3Storage(
                 bucket_name=settings.AWS_PRIVATE_MEDIA_BUCKET_NAME,
                 region_name=settings.AWS_STORAGE_REGION,
+                endpoint_url=(
+                    f"https://s3.{settings.AWS_STORAGE_REGION}.amazonaws.com"
+                ),
+                client_config=Config(s3={"addressing_style": "virtual"}),
                 default_acl=None,
                 querystring_auth=True,
                 querystring_expire=300,

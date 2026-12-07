@@ -19,7 +19,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False if os.getenv('DEBUG', 'False').lower() == 'false' else True
 
 ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(',')
 
@@ -167,25 +167,26 @@ WSGI_APPLICATION = 'koz_flow.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-'''if DEBUG:
+if DEBUG:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR /"db" /'db.sqlite3',
         }
     }
-else:'''
+else:
    # 3. Base de données avec valeurs de secours
-DATABASES = {
-                'default': {
-                    'ENGINE': 'django.db.backends.postgresql',
-                    'NAME': os.getenv('POSTGRES_DB', 'koz_db'),
-                    'USER': os.getenv('POSTGRES_USER', 'koz_user'),
-                    'PASSWORD': os.getenv('POSTGRES_PASSWORD', ''),
-                    'HOST': os.getenv('POSTGRES_HOST', 'postgres'),
-                    'PORT': os.getenv('POSTGRES_PORT', '5432'),
+
+ DATABASES = {
+                    'default': {
+                        'ENGINE': 'django.db.backends.postgresql',
+                        'NAME': os.getenv('POSTGRES_DB', 'koz_db'),
+                        'USER': os.getenv('POSTGRES_USER', 'koz_user'),
+                        'PASSWORD': os.getenv('POSTGRES_PASSWORD', ''),
+                        'HOST': os.getenv('POSTGRES_HOST', 'postgres'),
+                        'PORT': os.getenv('POSTGRES_PORT', '5432'),
+                    }
                 }
-            }
 
     
 
@@ -254,6 +255,49 @@ STATICFILES_DIRS = [os.path.join(BASE_DIR / "koz_flow/static/"),
                     os.path.join(BASE_DIR / "static/")
                     ]
 
+# S3 stays opt-in so local development continues using the filesystem.
+AWS_S3_ENABLED = os.getenv("AWS_S3_ENABLED", "false").strip().lower() in {
+    "1", "true", "yes"
+}
+AWS_STORAGE_REGION = os.getenv("AWS_STORAGE_REGION", "eu-north-1")
+AWS_PUBLIC_MEDIA_BUCKET_NAME = os.getenv(
+    "AWS_PUBLIC_MEDIA_BUCKET_NAME", "kozeo-static-s3"
+)
+AWS_PRIVATE_MEDIA_BUCKET_NAME = os.getenv(
+    "AWS_PRIVATE_MEDIA_BUCKET_NAME", "kozeo-media-private-s3"
+)
+
+if AWS_S3_ENABLED:
+    _public_s3_domain = (
+        f"{AWS_PUBLIC_MEDIA_BUCKET_NAME}.s3.{AWS_STORAGE_REGION}.amazonaws.com"
+    )
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": AWS_PUBLIC_MEDIA_BUCKET_NAME,
+                "region_name": AWS_STORAGE_REGION,
+                "location": "media",
+                "default_acl": None,
+                "querystring_auth": False,
+                "file_overwrite": False,
+            },
+        },
+        "staticfiles": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": AWS_PUBLIC_MEDIA_BUCKET_NAME,
+                "region_name": AWS_STORAGE_REGION,
+                "location": "static",
+                "default_acl": None,
+                "querystring_auth": False,
+                "file_overwrite": False,
+            },
+        },
+    }
+    STATIC_URL = f"https://{_public_s3_domain}/static/"
+    MEDIA_URL = f"https://{_public_s3_domain}/media/"
+
 # Taille max d'upload (augmenter pour les vidéos)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB
 FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB
@@ -284,13 +328,13 @@ NPM_BIN_PATH = shutil.which("npm") or "/usr/bin/npm"
 # Host Redis par défaut selon le mode
 REDIS_HOST = '127.0.0.1' if DEBUG else 'redis'
 
-'''
-CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', f'redis://{REDIS_HOST}:6379/0')
-CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND', f'redis://{REDIS_HOST}:6379/1')
-'''
+if DEBUG:
+    CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', f'redis://{REDIS_HOST}:6379/0')
+    CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND', f'redis://{REDIS_HOST}:6379/1')
 
-CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://redis:6379/0')
-CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://redis:6379/1')
+else:
+    CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://redis:6379/0')
+    CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://redis:6379/1')
 
 
 CELERY_ACCEPT_CONTENT = ['json']

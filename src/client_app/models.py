@@ -122,6 +122,10 @@ class Maintenance(models.Model):
 
 from django.db import models
 from django.urls import reverse
+from koz_flow.storage_backends import PrivateMediaStorage
+
+
+private_media_storage = PrivateMediaStorage()
 
 class Documents(models.Model):
     client = models.ForeignKey('auth_app.kozUser', on_delete=models.CASCADE, related_name='documents')
@@ -129,49 +133,49 @@ class Documents(models.Model):
     offre_financement = models.OneToOneField('commercial_app.offre', on_delete=models.CASCADE, related_name='documents', null=True, blank=True)
     
     # === IDENTITÉ & RÉSIDENCE ===
-    cni_passeport = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Photocopie CNIB")
-    justificatif_domicile = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Justificatif de résidence (eau, électricité, bail, certificat)")
+    cni_passeport = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Photocopie CNIB")
+    justificatif_domicile = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Justificatif de résidence (eau, électricité, bail, certificat)")
     
     # === EMPLOI & REVENUS ===
-    attestation_non_engagement = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Attestation de non-engagement")
-    contrat_travail = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Contrat de travail")
-    attestation_travail = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Attestation de travail (<3 mois)")
+    attestation_non_engagement = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Attestation de non-engagement")
+    contrat_travail = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Contrat de travail")
+    attestation_travail = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Attestation de travail (<3 mois)")
     
     # === BANQUE ===
-    relevé_bancaire = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Relevé bancaire (24 mois) + RIB")
-    specimen_signature = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Spécimen de recueil de signature")
+    relevé_bancaire = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Relevé bancaire (24 mois) + RIB")
+    specimen_signature = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Spécimen de recueil de signature")
     
     # === BULLETINS DE PAIE ===
-    bulletin_1 = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Bulletin de paie (mois -3)", blank=True, null=True)
-    bulletin_2 = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Bulletin de paie (mois -2)", blank=True, null=True)
-    bulletin_3 = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Bulletin de paie (mois -1)", blank=True, null=True)
+    bulletin_1 = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Bulletin de paie (mois -3)", blank=True, null=True)
+    bulletin_2 = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Bulletin de paie (mois -2)", blank=True, null=True)
+    bulletin_3 = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Bulletin de paie (mois -1)", blank=True, null=True)
     
     # === GÉOLOCALISATION GPS (Remplace l'ancien FileField) ===
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, verbose_name="Latitude GPS")
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, verbose_name="Longitude GPS")
     # Optionnel: On garde un fichier secours au cas où le client veut aussi importer un plan papier
-    plan_geolocalisation = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Plan papier de géolocalisation (Optionnel)", blank=True, null=True)
+    plan_geolocalisation = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Plan papier de géolocalisation (Optionnel)", blank=True, null=True)
 
     # === AUTRES JUSTIFICATIFS ===
-    certificat_presence = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Certificat de présence au corps (FDS)", blank=True, null=True)
-    garanties = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Garanties proposées (supports)", blank=True, null=True)
-    recu_acompte = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Reçu des frais d'acompte de dossier", blank=True, null=True)
-    fiche_demande = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Fiche de demande de financement", blank=True, null=True)
+    certificat_presence = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Certificat de présence au corps (FDS)", blank=True, null=True)
+    garanties = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Garanties proposées (supports)", blank=True, null=True)
+    recu_acompte = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Reçu des frais d'acompte de dossier", blank=True, null=True)
+    fiche_demande = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Fiche de demande de financement", blank=True, null=True)
 
     # === PIÈCES COMPLÉMENTAIRES POUR LES ENTREPRENEURS ===
-    formulaire_kyc = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Formulaire KYC", blank=True, null=True)
-    consentement_bic = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Formulaire de consentement BIC", blank=True, null=True)
-    extrait_rccm_ifu = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Extrait RCCM et IFU", blank=True, null=True)
-    statuts_enregistres = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Statuts dûment enregistrés (SA, SARL, SNC)", blank=True, null=True)
-    attestation_regularite_fiscale = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Attestation de régularité / situation fiscale", blank=True, null=True)
-    pieces_identite_signataires = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Pièces d'identité de chaque signataire", help_text="Réunir les pièces des signataires dans un seul fichier.", blank=True, null=True)
-    pieces_beneficiaires_effectifs = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Pièces des bénéficiaires effectifs (identité et/ou RCCM)", help_text="Réunir les justificatifs de chaque bénéficiaire effectif dans un seul fichier.", blank=True, null=True)
-    cv_promoteur_gerant = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="CV du promoteur ou du gérant", blank=True, null=True)
-    etats_financiers_1 = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="États financiers certifiés de l'an - 1", blank=True, null=True)
-    etats_financiers_2 = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="États financiers certifiés de l'an - 2", blank=True, null=True)
-    etats_financiers_3 = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="États financiers certifiés de l'an - 3", blank=True, null=True)
-    plan_affaires = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Plan d'affaires sur la durée du prêt", blank=True, null=True)
-    reglement_interieur = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Règlement intérieur (associations, ONG et organismes similaires)", blank=True, null=True)
+    formulaire_kyc = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Formulaire KYC", blank=True, null=True)
+    consentement_bic = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Formulaire de consentement BIC", blank=True, null=True)
+    extrait_rccm_ifu = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Extrait RCCM et IFU", blank=True, null=True)
+    statuts_enregistres = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Statuts dûment enregistrés (SA, SARL, SNC)", blank=True, null=True)
+    attestation_regularite_fiscale = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Attestation de régularité / situation fiscale", blank=True, null=True)
+    pieces_identite_signataires = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Pièces d'identité de chaque signataire", help_text="Réunir les pièces des signataires dans un seul fichier.", blank=True, null=True)
+    pieces_beneficiaires_effectifs = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Pièces des bénéficiaires effectifs (identité et/ou RCCM)", help_text="Réunir les justificatifs de chaque bénéficiaire effectif dans un seul fichier.", blank=True, null=True)
+    cv_promoteur_gerant = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="CV du promoteur ou du gérant", blank=True, null=True)
+    etats_financiers_1 = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="États financiers certifiés de l'an - 1", blank=True, null=True)
+    etats_financiers_2 = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="États financiers certifiés de l'an - 2", blank=True, null=True)
+    etats_financiers_3 = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="États financiers certifiés de l'an - 3", blank=True, null=True)
+    plan_affaires = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Plan d'affaires sur la durée du prêt", blank=True, null=True)
+    reglement_interieur = models.FileField(upload_to='documents/%Y/%m/%d/', storage=private_media_storage, verbose_name="Règlement intérieur (associations, ONG et organismes similaires)", blank=True, null=True)
    
     STATUT_DOCS = [
         ("vide", "Dossier vide"),

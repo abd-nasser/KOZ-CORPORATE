@@ -2,6 +2,10 @@ from django.db import models
 from django.utils import timezone
 from datetime import timedelta
 from django.urls import reverse
+from koz_flow.storage_backends import PrivateMediaStorage
+
+
+private_media_storage = PrivateMediaStorage()
 
 class Offre(models.Model):
     client = models.ForeignKey("auth_app.kozUser", on_delete=models.CASCADE, related_name="offres")
@@ -66,7 +70,12 @@ class Offre(models.Model):
     ]
     statut = models.CharField(max_length=30, choices=STATUTS_OFFRE, default="brouillon")
     type_offre = models.CharField(max_length=20, choices=TYPE_OFFRE_CHOICES, default="simple")
-    signature_client = models.ImageField(upload_to='signatures/', blank=True, null=True)
+    signature_client = models.ImageField(
+        upload_to='signatures/',
+        storage=private_media_storage,
+        blank=True,
+        null=True,
+    )
     
     date_expiration = models.DateTimeField(
         default=timezone.now() + timedelta(days=30)
